@@ -13,14 +13,14 @@ from agno.os.interfaces.agui import AGUI
 
 load_dotenv()
 
-researcher_tools = [Workspace(".")]
-if os.getenv("EXA_API_KEY"):
-    researcher_tools.append(ExaTools(all=True, show_results=True))
+# researcher_tools = [Workspace(".")]
+# if os.getenv("EXA_API_KEY"):
+#     researcher_tools.append(ExaTools(all=True, show_results=True))
 
 researcher = Agent(
     name="Researcher",
     model="openai:gpt-4o",
-    tools=researcher_tools,
+    tools=[ExaTools(all=True, show_results=True)],
 )
 
 recommender = Agent(
