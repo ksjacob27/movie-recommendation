@@ -47,7 +47,10 @@ team = Team(name="Movie Recommendation Team",
 
 
 # Serve via AgentOS, get streaming, auth, session isolation, API endpoints
-agent_os = AgentOS(agents=[researcher, recommender], teams=[team], interfaces= [AGUI(team=team)], tracing=True)
+agent_os = AgentOS(agents=[researcher, recommender], teams=[team], interfaces= [AGUI(team=team)], cors_allowed_origins=[
+        "http://localhost:5175",
+        "http://127.0.0.1:5175",
+    ],tracing=True)
 app = agent_os.get_app()
 
 if __name__ == "__main__":
