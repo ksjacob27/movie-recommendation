@@ -1,18 +1,54 @@
+import os
 from agno.agent import Agent
 from agno.db.sqlite import SqliteDb
 from agno.os import AgentOS
 from agno.tools.workspace import Workspace
+from agno.tools.exa import ExaTools
+from dotenv import load_dotenv
+from agno.team import Team
+from agno.team.mode import TeamMode
+from agno.os.interfaces.agui import AGUI
 
-workbench = Agent(
-    name="Workbench",
+
+
+load_dotenv()
+
+researcher_tools = [Workspace(".")]
+if os.getenv("EXA_API_KEY"):
+    researcher_tools.append(ExaTools(all=True, show_results=True))
+
+researcher = Agent(
+    name="Researcher",
     model="openai:gpt-4o",
-    db=SqliteDb(db_file="workbench.db"),  # session storage
-    tools=[Workspace(".")],               # operate in this directory
-    enable_agentic_memory=True,           # remembers across sessions
-    add_history_to_context=True,          # add past runs to context
-    num_history_runs=3,                   # last 3 runs
+    tools=researcher_tools,
 )
 
+recommender = Agent(
+    name="Recommender",
+    model="openai:gpt-4o",
+    tools=[Workspace("."),],
+)
+
+team = Team(name="Movie Recommendation Team", 
+            model="openai:gpt-4o",
+            members=[researcher, recommender],
+            mode=TeamMode.coordinate,
+            db=SqliteDb(db_file="workbench.db"),
+            enable_agentic_memory=True,           # remembers across sessions
+            add_history_to_context=True,          # add past runs to context
+            num_history_runs=3, 
+            instructions=["You are the coordinator of a movie recommendation system.",
+                          "Firstly, use the researcher agent to search most popular movies for the genre that the user requests",
+                          "Then, use the recommender agent to reason what the user would most likely enjoy based on the researcher's findings and the user's preferences."
+                          "Finally give the user a recommendation of 3 movies, with a brief explanation for each recommendation."                          
+                          ],
+            )
+
+
+
 # Serve via AgentOS, get streaming, auth, session isolation, API endpoints
-agent_os = AgentOS(agents=[workbench], tracing=True)
+agent_os = AgentOS(agents=[researcher, recommender], teams=[team], interfaces= [AGUI(team=team)], tracing=True)
 app = agent_os.get_app()
+
+if __name__ == "__main__":
+    agent_os.serve(app="workbench:app", reload=True)
