@@ -1,0 +1,37 @@
+# Runs on the EC2 box: backend + Caddy reverse proxy (automatic HTTPS).
+# Caddy terminates TLS for your domain and proxies to the backend, which
+# stays private on the internal Docker network. This solves the
+# HTTPS-frontend -> HTTP-backend mixed-content problem.
+services:
+  backend:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env                       # OPENAI_API_KEY, EXA_API_KEY, CORS_ALLOWED_ORIGINS
+    volumes:
+      - db-data:/app/data          # persist the SQLite agentic-memory DB
+    environment:
+      # Store the DB on the mounted volume, not the ephemeral container FS
+      - DB_FILE=/app/data/workbench.db
+    expose:
+      - "7777"                     # internal only; not published to the host
+
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy.Dockerfile   # Caddy + rate-limit module
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data           # persists issued TLS certificates
+      - caddy-config:/config
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

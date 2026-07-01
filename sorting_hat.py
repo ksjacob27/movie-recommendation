@@ -7,7 +7,8 @@ folder = Path(__file__).parent
 sorting_hat = Agent(
     name="Sorting Hat",
     model="openai:gpt-4o",
-    tools=[Workspace(root=str(folder), allowed=["read", "list", "search", "shell"])],
+    tools=[Workspace(root=str(folder), 
+                     allowed=["read", "list", "search", "shell"])],
     instructions=(
         "Walk the folder, figure out what's there, and propose a clean organization. "
         "Decide the categories yourself. Use shell commands when they help (e.g. `file`, "

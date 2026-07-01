@@ -1,0 +1,15 @@
+# Build context hygiene — keep the image small and secrets out
+.venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+frontend/
+DEPLOY.md
+README.md
+
+# Never bake secrets or local DB state into the image
+.env
+.env.*
+workbench.db
+*.rdb

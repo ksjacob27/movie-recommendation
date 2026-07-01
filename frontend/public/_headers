@@ -1,0 +1,8 @@
+# Security headers for the static frontend.
+# Cloudflare Pages and Netlify apply this file automatically; Vercel uses
+# vercel.json instead (see DEPLOY.md). Vite copies public/ into dist/ at build.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=(), camera=()

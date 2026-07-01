@@ -33,7 +33,7 @@ team = Team(name="Movie Recommendation Team",
             model="openai:gpt-4o",
             members=[researcher, recommender],
             mode=TeamMode.coordinate,
-            db=SqliteDb(db_file="workbench.db"),
+            db=SqliteDb(db_file=os.getenv("DB_FILE", "workbench.db")),
             enable_agentic_memory=True,           # remembers across sessions
             add_history_to_context=True,          # add past runs to context
             num_history_runs=3, 
@@ -47,10 +47,16 @@ team = Team(name="Movie Recommendation Team",
 
 
 # Serve via AgentOS, get streaming, auth, session isolation, API endpoints
-agent_os = AgentOS(agents=[researcher, recommender], teams=[team], interfaces= [AGUI(team=team)], cors_allowed_origins=[
-        "http://localhost:5175",
-        "http://127.0.0.1:5175",
-    ],tracing=True)
+# Origins allowed to call this API. In production set CORS_ALLOWED_ORIGINS to
+# your deployed frontend URL(s), comma-separated (e.g. "https://movies.example.com").
+_default_origins = "http://localhost:5175,http://127.0.0.1:5175"
+cors_allowed_origins = [
+    o.strip()
+    for o in os.getenv("CORS_ALLOWED_ORIGINS", _default_origins).split(",")
+    if o.strip()
+]
+
+agent_os = AgentOS(agents=[researcher, recommender], teams=[team], interfaces= [AGUI(team=team)], cors_allowed_origins=cors_allowed_origins, tracing=True)
 app = agent_os.get_app()
 
 if __name__ == "__main__":
