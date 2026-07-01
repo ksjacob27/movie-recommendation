@@ -1,67 +1,52 @@
-# Replace api.example.com with the backend hostname you point at this EC2 box
-# (e.g. a free Namecheap domain from the GitHub Student Pack, or a subdomain).
-# Caddy fetches and renews a Let's Encrypt certificate automatically.
+# One origin serves everything:
+#   movierecommender.me/*      -> the built React SPA (static files in /srv)
+#   movierecommender.me/api/*  -> reverse-proxied to the backend (prefix stripped)
+# Same origin means no CORS and a single auto-renewing TLS cert.
 
 {
 	# Enable the rate_limit handler (compiled in via caddy.Dockerfile).
 	order rate_limit before basic_auth
 }
 
-api.example.com {
+movierecommender.me {
+	encode zstd gzip
+
 	# --- Security headers -------------------------------------------------
 	header {
-		# Force HTTPS for a year on this host and subdomains
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		# Stop MIME sniffing and clickjacking
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
-		# Don't advertise the server software
 		-Server
 	}
 
-	# --- Request size cap -------------------------------------------------
-	# Reject oversized bodies so nobody can push huge prompts / uploads
-	# through to the LLM (or exhaust memory).
+	# --- Request size cap: block oversized prompts/uploads ----------------
 	request_body {
-		max_size 256KB
+		max_size 512KB
 	}
 
-	# --- Rate limiting (per client IP) ------------------------------------
-	# Tight budget on the expensive, paid agent endpoints...
-	@paid path /teams/* /agents/*
-	rate_limit @paid {
+	# --- Rate limit the expensive, paid agent endpoints (per client IP) ---
+	@paidapi path /api/teams/* /api/agents/*
+	rate_limit @paidapi {
 		zone paid {
 			key    {remote_host}
 			events 12
 			window 1m
 		}
 	}
-	# ...and a looser overall cap on everything else.
-	rate_limit {
-		zone general {
-			key    {remote_host}
-			events 120
-			window 1m
-		}
+
+	# --- API: strip /api and forward to the backend container -------------
+	handle_path /api/* {
+		reverse_proxy backend:7777
 	}
 
-	# --- Optional: gate the whole API behind a shared login ---------------
-	# Uncomment to require a username/password. Note: a public browser
-	# frontend would have to embed these credentials, so this mainly stops
-	# bots/drive-by traffic, not a determined user who reads your JS.
-	# Generate the hash with:  docker run --rm caddy:2 caddy hash-password --plaintext 'YOUR_PASSWORD'
-	# basic_auth {
-	# 	demo $2a$14$REPLACE_WITH_BCRYPT_HASH
-	# }
-
-	reverse_proxy backend:7777
+	# --- Everything else: the React single-page app -----------------------
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
 }
 
-# --- No domain yet? -------------------------------------------------------
-# Comment out the whole block above and uncomment this to serve plain HTTP on
-# the EC2 public IP. Browsers block a mixed-content call from an HTTPS frontend,
-# so only use this if you also serve the frontend over HTTP on the same box.
-# :80 {
-# 	reverse_proxy backend:7777
-# }
+# No domain yet / want to test on the raw IP? Swap the site label above for
+# :80 and drop the security-header HSTS line (HSTS only makes sense over HTTPS).
