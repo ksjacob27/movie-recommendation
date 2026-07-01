@@ -1,0 +1,17 @@
+# LOCAL TESTING ONLY — plain HTTP on localhost, no domain, no TLS.
+# The production Caddyfile (movierecommender.me + HTTPS) is used on the server.
+:80 {
+	encode zstd gzip
+
+	# API: strip /api and forward to the backend container
+	handle_path /api/* {
+		reverse_proxy backend:7777
+	}
+
+	# Everything else: the built React SPA
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

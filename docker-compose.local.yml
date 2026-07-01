@@ -1,0 +1,11 @@
+# Local testing overlay. Swaps the production Caddyfile for the HTTP-only one
+# so the full stack runs on http://localhost with no domain/TLS.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#
+# (Named explicitly so it is NEVER auto-applied on the server.)
+services:
+  caddy:
+    volumes:
+      # Same target path -> replaces the production Caddyfile mount
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
