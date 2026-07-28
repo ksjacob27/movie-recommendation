@@ -225,3 +225,6 @@ __marimo__/
 
 # Local agent-memory DB (recreated at runtime; not for the repo)
 workbench.db
+
+# Local vector store (recreated by knowledge/seed.py; not for the repo)
+tmp/
